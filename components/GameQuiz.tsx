@@ -8,8 +8,8 @@ const GameQuiz: React.FC = () => {
   const [showResult, setShowResult] = useState(false);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   
-  // Prepare quiz deck (shuffled words)
-  const [quizDeck, setQuizDeck] = useState(() => [...VOCABULARY_LIST].sort(() => 0.5 - Math.random()).slice(0, 10));
+  // Prepare quiz deck (shuffled words) - removed slice(0,10) to include all words
+  const [quizDeck, setQuizDeck] = useState(() => [...VOCABULARY_LIST].sort(() => 0.5 - Math.random()));
 
   // Generate options for current question
   const currentQuestion = quizDeck[currentIndex];
@@ -47,7 +47,7 @@ const GameQuiz: React.FC = () => {
   };
 
   const restart = () => {
-    setQuizDeck([...VOCABULARY_LIST].sort(() => 0.5 - Math.random()).slice(0, 10));
+    setQuizDeck([...VOCABULARY_LIST].sort(() => 0.5 - Math.random()));
     setCurrentIndex(0);
     setScore(0);
     setShowResult(false);
@@ -57,7 +57,7 @@ const GameQuiz: React.FC = () => {
   if (showResult) {
       return (
           <div className="flex flex-col items-center justify-center min-h-[70vh] p-6 text-center">
-              <div className="text-9xl mb-6">{score > 7 ? '🏆' : score > 4 ? '👍' : '🌱'}</div>
+              <div className="text-9xl mb-6">{score >= quizDeck.length * 0.8 ? '🏆' : score >= quizDeck.length * 0.5 ? '👍' : '🌱'}</div>
               <h2 className="text-4xl font-black text-indigo-800 mb-4">Quiz Complete!</h2>
               <p className="text-2xl text-gray-600 mb-10 font-bold">You got <span className="text-indigo-600 text-5xl">{score}</span> / {quizDeck.length}</p>
               <button onClick={restart} className="flex items-center gap-3 px-10 py-5 bg-indigo-500 text-white rounded-[2rem] font-black text-xl hover:bg-indigo-600 shadow-xl hover:scale-105 transition-all">

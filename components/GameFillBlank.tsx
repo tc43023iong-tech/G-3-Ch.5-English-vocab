@@ -4,46 +4,81 @@ import { WordItem } from '../types';
 import { ArrowRight, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 
 const GameFillBlank: React.FC = () => {
-  const [currentWord, setCurrentWord] = useState<WordItem | null>(null);
+  const [deck, setDeck] = useState<WordItem[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [options, setOptions] = useState<WordItem[]>([]);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [isCorrect, setIsCorrect] = useState(false);
+  const [score, setScore] = useState(0);
+  const [showResult, setShowResult] = useState(false);
 
+  // Initialize game with full shuffled vocabulary list (25 items)
   const initGame = () => {
-    // Pick a word
-    const random = VOCABULARY_LIST[Math.floor(Math.random() * VOCABULARY_LIST.length)];
-    setCurrentWord(random);
-    
-    // Generate options: 3 distractors + correct one
-    const distractors = VOCABULARY_LIST
-        .filter(w => w.id !== random.id)
-        .sort(() => 0.5 - Math.random())
-        .slice(0, 3);
-    
-    const allOptions = [...distractors, random].sort(() => 0.5 - Math.random());
-    setOptions(allOptions);
+    const shuffled = [...VOCABULARY_LIST].sort(() => 0.5 - Math.random());
+    setDeck(shuffled);
+    setCurrentIndex(0);
+    setScore(0);
+    setShowResult(false);
     setSelectedOption(null);
-    setIsCorrect(false);
   };
 
   useEffect(() => {
     initGame();
   }, []);
 
+  // Prepare round when index or deck changes
+  useEffect(() => {
+    if (deck.length === 0 || currentIndex >= deck.length) return;
+
+    const currentWord = deck[currentIndex];
+    
+    // Generate options: 3 distractors + correct one
+    const distractors = VOCABULARY_LIST
+        .filter(w => w.id !== currentWord.id)
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 3);
+    
+    const allOptions = [...distractors, currentWord].sort(() => 0.5 - Math.random());
+    setOptions(allOptions);
+    setSelectedOption(null);
+  }, [currentIndex, deck]);
+
   const handleSelect = (optionId: number) => {
     if (selectedOption !== null) return;
     
     setSelectedOption(optionId);
+    
+    const currentWord = deck[currentIndex];
     if (currentWord && optionId === currentWord.id) {
-        setIsCorrect(true);
+        setScore(prev => prev + 1);
     }
   };
 
-  if (!currentWord) return null;
+  const handleNext = () => {
+    if (currentIndex < deck.length - 1) {
+        setCurrentIndex(prev => prev + 1);
+    } else {
+        setShowResult(true);
+    }
+  };
 
+  if (showResult) {
+    return (
+        <div className="flex flex-col items-center justify-center min-h-[70vh] p-6 text-center bg-[#fffbf0]">
+            <div className="text-9xl mb-6">{score >= 20 ? '🏆' : score >= 13 ? '👍' : '🌱'}</div>
+            <h2 className="text-4xl font-black text-indigo-800 mb-4">Complete!</h2>
+            <p className="text-2xl text-gray-600 mb-10 font-bold">You got <span className="text-indigo-600 text-5xl">{score}</span> / {deck.length}</p>
+            <button onClick={initGame} className="flex items-center gap-3 px-10 py-5 bg-indigo-500 text-white rounded-[2rem] font-black text-xl hover:bg-indigo-600 shadow-xl hover:scale-105 transition-all">
+                <RefreshCw size={28} /> Play Again
+            </button>
+        </div>
+    );
+  }
+
+  if (deck.length === 0) return null;
+
+  const currentWord = deck[currentIndex];
   // Create sentence with blank
-  const parts = currentWord.example.split(new RegExp(`(${currentWord.english})`, 'gi'));
-  // If the regex split doesn't work (e.g. slight case mismatch not caught or punctuation attached), we can try a simpler replace
+  // We use regex to replace the english word with a blank line
   const sentenceWithBlank = currentWord.example.replace(new RegExp(currentWord.english, 'gi'), '_______');
 
   return (
@@ -52,9 +87,9 @@ const GameFillBlank: React.FC = () => {
             <h2 className="text-3xl font-black text-gray-800 flex items-center gap-3">
                 <span className="text-indigo-500">✏️</span> Fill in
             </h2>
-            <button onClick={initGame} className="p-3 bg-white border-2 border-gray-100 rounded-2xl text-gray-400 hover:text-indigo-500 hover:border-indigo-200">
-                <RefreshCw size={24} strokeWidth={2.5} />
-            </button>
+            <span className="bg-white border-2 border-indigo-50 text-indigo-500 px-6 py-2 rounded-full text-lg font-black shadow-sm">
+              {currentIndex + 1} / {deck.length}
+            </span>
         </div>
 
         {/* Question Card */}
@@ -104,10 +139,10 @@ const GameFillBlank: React.FC = () => {
         <div className="mt-auto pt-10">
             {selectedOption !== null && (
                 <button 
-                    onClick={initGame} 
+                    onClick={handleNext} 
                     className="flex items-center gap-3 px-10 py-5 bg-indigo-500 text-white rounded-full font-black text-xl shadow-xl hover:bg-indigo-600 hover:scale-105 transition-all animate-bounce-short"
                 >
-                    Next Question <ArrowRight size={28} />
+                    {currentIndex < deck.length - 1 ? 'Next Question' : 'Finish'} <ArrowRight size={28} />
                 </button>
             )}
         </div>
